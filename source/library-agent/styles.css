@@ -5741,3 +5741,141 @@ html[data-theme="dark"] .tour-min-btn:hover {
   border-color: rgba(96, 165, 250, 0.36);
   color: #bfdbfe;
 }
+
+
+/* Single-row adaptive topbar: never wrap onto a second row */
+@media (min-width: 1024px) {
+  .topbar-main {
+    flex-wrap: nowrap !important;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+  .brand {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-titles {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .top-controls {
+    flex: 1 1 auto;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+    min-width: 0;
+    overflow: hidden;
+    gap: 6px;
+  }
+  .clock-pill, .segmented, .desktop-view-switch, .top-utility-group {
+    flex-shrink: 0;
+  }
+  .top-utility-group {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+  @media (max-width: 1920px) {
+    .brand-titles .subtitle {
+      display: none;
+    }
+  }
+  @media (max-width: 1740px) {
+    .brand-titles h1 {
+      font-size: 13.5px;
+    }
+    .view-btn {
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .seg-btn {
+      padding: 4px 6.5px;
+      font-size: 11.5px;
+    }
+  }
+  @media (max-width: 1540px) {
+    .brand-badge {
+      display: none;
+    }
+    .clock-pill .frame-tag {
+      display: none;
+    }
+    .clock-pill {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      gap: 5px;
+    }
+  }
+  @media (max-width: 1380px) {
+    .segmented {
+      display: none;
+    }
+    .brand-titles h1 {
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 1180px) {
+    .brand-titles h1 {
+      max-width: 200px;
+    }
+    .view-btn {
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+    .feedback-cta-btn {
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+  }
+}
+
+@media (max-width: 1023px) {
+  .topbar-main {
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0 !important;
+  }
+  .brand {
+    flex: 1 1 auto;
+    width: auto !important;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .brand-badge, .subtitle, .clock-pill, .desktop-view-switch {
+    display: none !important;
+  }
+  .brand-titles h1 {
+    font-size: 13px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-controls {
+    flex: 0 0 auto;
+    width: auto !important;
+    flex-wrap: nowrap !important;
+    gap: 5px;
+  }
+  .segmented {
+    display: none;
+  }
+  .top-utility-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .theme-toggle-btn, .tour-trigger-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .feedback-cta-btn {
+    padding: 4px 9px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+  .feedback-cta-btn .feedback-cta-ico {
+    display: none;
+  }
+}
