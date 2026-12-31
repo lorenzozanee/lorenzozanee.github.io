@@ -7,7 +7,7 @@
   <title>交大主馆 C200 东区 · 自习座位智能感知与协同调度智能体</title>
   <script src="/library-agent/static-adapter.js?v=1"></script>
   <script src="/library-agent/theme-init.js?v=1"></script>
-  <link rel="stylesheet" href="/library-agent/styles.css?v=37" />
+  <link rel="stylesheet" href="/library-agent/styles.css?v=38" />
   <link rel="icon" href="data:," />
 </head>
 <body>
@@ -23,6 +23,10 @@
       </div>
 
       <div class="top-controls">
+        <button id="btnAwards" type="button" aria-haspopup="dialog" aria-controls="awards"
+          aria-label="查看交我创智能体创新大赛二等奖" title="交我创 · 组委命题赛道二等奖">
+          <img src="/library-agent/media/medal-icon.webp" alt="" />
+        </button>
         <div class="clock-pill" id="clockPill">
           <span class="clock-dot"></span>
           <span class="mono" id="clockText">2026-10-29 08:05:43</span>
@@ -592,10 +596,21 @@
     <p class="real-env-hint">播完可再次点击播放 · <a id="ghFullDemoLink" href="https://github.com/lorenzozanee/library-agent/blob/main/web/media/live_demo_combined.mp4" target="_blank" rel="noopener" style="color:var(--sjtu-red,#9e1b32);font-weight:600;text-decoration:underline">在 GitHub 仓库观看完整演示视频 ↗</a></p>
   </div>
 
+  <dialog id="awards" aria-label="交我创智能体创新大赛 · 组委命题赛道二等奖" aria-describedby="awardHint">
+    <div class="award-gallery">
+      <img src="/library-agent/media/certificate.webp" loading="lazy" alt="交大智座 · ZAGENT 团队二等奖奖状" />
+      <img src="/library-agent/media/medal.webp" loading="lazy" alt="二等奖奖牌" />
+      <div id="trophy" role="img" aria-label="二等奖奖杯，可拖动或按方向键旋转" tabindex="0" autofocus>
+        <div class="trophy-model"></div>
+      </div>
+    </div>
+    <p id="awardHint">拖动奖杯旋转　·　点击任意位置收起</p>
+  </dialog>
+
   <!-- Transient Toast Feedback -->
   <div class="toast-banner hidden" id="toastBanner" role="status" aria-live="polite"></div>
 
   <script src="/library-agent/tour.js?v=11"></script>
-  <script src="/library-agent/app.js?v=45"></script>
+  <script src="/library-agent/app.js?v=46"></script>
 </body>
 </html>

@@ -4108,8 +4108,89 @@
     }, 2500);
   }
 
+  function initAwards() {
+    const dialog = $("awards");
+    const trophy = $("trophy");
+    const model = trophy.firstElementChild;
+    let yaw = 0, pitch = 0, drag, moved;
+
+    // Trace the glass and the deeper crystal base in the 1024 × 1536 photo.
+    function extrude(points, depth, glass) {
+      const unit = (n) => n / 1024 * 100 + "cqw";
+      const outline = points.map(([x, y]) => `${x / 1024 * 100}% ${y / 1536 * 100}%`).join(",");
+      for (const sign of [1, -1]) {
+        const face = document.createElement("span");
+        face.style.clipPath = `polygon(${outline})`;
+        face.style.transform = `translateZ(${unit(sign * depth / 2)})`;
+        if (sign < 0) {
+          face.style.transform += " rotateY(180deg) scaleX(-1)";
+          if (glass) face.style.background = "linear-gradient(115deg, #9ebac9, #eef5fb 40%, #b0c8da)";
+        }
+        model.append(face);
+      }
+      points.forEach(([x, y], index) => {
+        const [u, v] = points[(index + 1) % points.length];
+        const edge = document.createElement("i");
+        if (!glass) edge.className = Math.min(y, v) >= 1210 ? "ruby" : "amber";
+        edge.style.width = unit(Math.hypot(u - x, v - y) + 1);
+        edge.style.height = unit(depth);
+        edge.style.transform = `translate3d(${unit(x)}, ${unit(y)}, ${unit(depth / 2)}) rotateZ(${Math.atan2(v - y, u - x)}rad) rotateX(-90deg)`;
+        model.append(edge);
+      });
+    }
+
+    function rotate(x, y) {
+      yaw += x;
+      pitch = Math.max(-45, Math.min(45, pitch + y));
+      model.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg)`;
+    }
+
+    $("btnAwards").addEventListener("click", () => {
+      if (!model.childElementCount) {
+        extrude([[151,115],[878,84],[685,736],[555,1050],[390,930],[315,706]], 58, true);
+        extrude([[315,705],[383,873],[418,844],[396,761],[460,735],[553,803],[562,1001],
+          [685,736],[747,752],[717,841],[754,867],[696,988],[720,1106],[629,1227],
+          [658,1255],[721,1432],[698,1469],[553,1478],[278,1471],[257,1436],[321,1256],
+          [369,1220],[288,1031],[304,1016],[236,825],[281,802],[262,729]], 218, false);
+      }
+      yaw = pitch = 0;
+      rotate(0, 0);
+      dialog.showModal();
+    });
+    dialog.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      moved = false;
+      if (e.target !== trophy) return;
+      trophy.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    trophy.addEventListener("pointermove", (e) => {
+      if (drag?.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      moved = true;
+      const speed = 180 / trophy.clientWidth;
+      rotate(dx * speed, -dy * speed);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    });
+    trophy.addEventListener("lostpointercapture", () => { drag = null; });
+    dialog.addEventListener("click", (e) => {
+      if (!moved || !e.detail) dialog.close();
+    });
+    dialog.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "ArrowLeft") rotate(-15, 0);
+      if (e.key === "ArrowRight") rotate(15, 0);
+      if (e.key === "ArrowUp") rotate(0, 10);
+      if (e.key === "ArrowDown") rotate(0, -10);
+      if (e.key === "Enter" || e.key === " ") dialog.close();
+    });
+  }
+
   async function init() {
     applyPageMode();
+    initAwards();
     bindFeedbackUiOnce();
     state.meta = await apiJson("/api/meta");
     $("frameSlider").max = String(state.meta.total_frames - 1);

@@ -125,6 +125,103 @@ body.modal-open {
   flex-shrink: 0;
 }
 
+#btnAwards {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 1px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+#btnAwards img {
+  height: 100%;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 1px #6b390448);
+}
+
+#btnAwards:hover img { transform: rotate(-9deg); }
+#btnAwards:focus-visible { outline: 2px solid var(--sjtu); outline-offset: -2px; }
+
+html:has(#awards[open]) { overflow: hidden; }
+#awards {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+#awards::backdrop {
+  background: rgb(10 17 32 / 68%);
+  backdrop-filter: blur(9px);
+}
+
+.award-gallery {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(4vw, 9vh);
+  filter: drop-shadow(0 14px 20px #0005);
+}
+
+.award-gallery > img { width: min(32vw, 49vh); pointer-events: none; }
+.award-gallery > img + img { width: min(25vw, 40vh); }
+#awardHint {
+  position: absolute;
+  top: calc(50% + min(26vw, 39vh));
+  width: 100%;
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 4px #0008;
+}
+
+#trophy {
+  width: min(30vw, 49vh);
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+  perspective: 110vh;
+  cursor: grab;
+  touch-action: none;
+}
+
+#trophy:focus-visible { outline: 2px solid #ffffffa6; border-radius: 12px; }
+#trophy:active { cursor: grabbing; }
+.trophy-model {
+  height: 100%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.trophy-model > span {
+  position: absolute;
+  inset: 0;
+  background: url("/library-agent/media/trophy.webp") center / cover;
+  backface-visibility: hidden;
+}
+
+.trophy-model > i {
+  position: absolute;
+  transform-origin: 0 0;
+  background: linear-gradient(#effaff, #91acbe 10%, #eaf5fd 25%, #6a879b 84%, #fff);
+}
+
+.trophy-model > i.amber {
+  background: linear-gradient(155deg, transparent 38%, #ffd47866 39%, transparent 70%),
+    linear-gradient(176deg, #64200e, #ffb942 13%, #ac4a04 16%, #913108 46%, #ea8a21 72%, #802408 74%, #57100a);
+}
+
+.trophy-model > i.ruby {
+  background: linear-gradient(42deg, transparent 50%, #ffb27a40 51%, transparent 90%),
+    linear-gradient(173deg, #550411, #c72412 24%, #8e0e13 55%, #4d030a 92%, #ba411a);
+}
+
 .clock-pill {
   display: inline-flex;
   align-items: center;
@@ -5760,7 +5857,7 @@ html[data-theme="dark"] .tour-min-btn:hover {
     overflow: hidden;
   }
   .top-controls {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     flex-wrap: nowrap !important;
     justify-content: flex-end;
     min-width: 0;
