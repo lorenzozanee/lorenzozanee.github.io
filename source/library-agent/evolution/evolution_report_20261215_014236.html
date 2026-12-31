@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>部署前自进化队列例行巡检与分诊归档报告 (20261215_014236)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; margin: 28px auto; max-width: 1480px; color: #0f172a; background: #f8fafc; padding: 0 20px 40px; }
+  h1 { margin: 0 0 6px; font-size: 24px; color: #9e1b32; }
+  .sec-title { margin: 24px 0 10px; font-size: 17px; color: #0f172a; }
+  .sub { color: #475569; margin-bottom: 20px; font-size: 14px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
+  .kpi .lbl { font-size: 12px; color: #64748b; }
+  .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; color: #0f172a; }
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+  .pre-text { white-space: pre-line; }
+  th { background: #f1f5f9; color: #334155; font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  .badge, .cat-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.muted { background: #e2e8f0; color: #334155; }
+  .badge.info { background: #dbeafe; color: #1e40af; }
+  .cat-bug { background: #fee2e2; color: #b91c1c; }
+  .cat-feature { background: #e0e7ff; color: #3730a3; }
+  .cat-ux { background: #dcfce7; color: #166534; }
+  .trust-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+  .trust-internal { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .trust-external { background: #f1f5f9; color: #475569; }
+  .guidance-box { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; border-left: 3px solid #2563eb; color: #1e3a8a; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .guidance-title { font-weight: 700; margin-bottom: 3px; color: #1d4ed8; font-size: 11.5px; }
+  .anom-tag { margin-top: 6px; font-size: 11px; color: #64748b; }
+  .photo-pair { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start; }
+  .photo-card { margin: 0; text-align: center; }
+  .photo-card figcaption { font-size: 11px; color: #64748b; margin-top: 4px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev-img { width: 118px; height: 92px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; cursor: zoom-in; background: #0f172a; display: block; transition: transform .15s ease, box-shadow .15s ease; }
+  .ev-img:hover { transform: scale(1.03); box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
+  .photo-empty { width: 118px; height: 64px; border-radius: 6px; border: 1px dashed #cbd5e1; color: #94a3b8; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .note { margin-top: 16px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #78350f; line-height: 1.6; }
+  code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+  small { color: #64748b; word-break: break-all; }
+  .lightbox { position: fixed; inset: 0; background: rgba(15, 23, 42, .82); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 999; padding: 24px; cursor: zoom-out; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 90vw; max-height: 82vh; border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); background: #000; }
+  .lightbox .lb-cap { color: #f8fafc; margin-top: 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>部署前自进化队列例行巡检与分诊归档报告</h1>
+  <div class="sub">生成时间：2026-12-15 01:42:36 · 来源服务器：<code>10.116.1.99:/opt/library-agent/data/evolution/</code> · 点击图片可放大查看</div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">本轮 PENDING 总数</div><div class="val">1 条</div></div>
+    <div class="kpi"><div class="lbl">误报驳回通道</div><div class="val">0 条</div></div>
+    <div class="kpi"><div class="lbl">用户反馈通道</div><div class="val">1 条（测试提交 REJECTED）</div></div>
+    <div class="kpi"><div class="lbl">全量回归单测</div><div class="val" style="color:#059669;">93 / 93 通过</div></div>
+  </div>
+  <h2 class="sec-title">用户建议 / Bug 反馈排查（1 条）</h2>
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:14%">类型 / 反馈 ID</th>
+        <th style="width:12%">提交角色与上下文</th>
+        <th style="width:19%">附带截图 / 效果图</th>
+        <th style="width:18%">用户建议或 Bug 描述</th>
+        <th style="width:7%">结论</th>
+        <th style="width:20%">Agent 研判与实现/退回说明</th>
+        <th style="width:10%">验证结果</th>
+      </tr>
+    </thead>
+    <tbody>
+    <tr>
+      <td><span class="cat-badge cat-bug">Bug 反馈</span> <span class="trust-badge trust-external">外部访客</span><br><small>FB-20261215_013030_255780_bug_0596ba7c</small><br><small>2026-12-15T01:30:30+08:00</small></td>
+      <td><b>馆员</b><div class="anom-tag">/staff · command · 1528×742 · 模型 XFT · #050 (12:13:43)</div></td>
+      <td><div class="photo-empty">无附带截图</div></td>
+      <td><b>你好</b><div class="pre-text" style="margin-top:4px">你好</div></td>
+      <td><span class="badge muted">REJECTED</span></td>
+      <td class="pre-text">【适用范围结论：不涉及代码改动（测试/无实质内容归档）】经核查，该条目为外部访客提交的纯问候/新手引导第 11 步实操测试记录（标题与正文均为「你好」，无附图、无内部处理建议，未包含具体可复现 Bug 现象或功能/体验需求），按自进化分诊规则直接归档驳回（REJECTED），零代码修改，基线零回归。</td>
+      <td><code>基线回归：本轮引导升级全量 pytest 93/93 通过（含安全门禁与内部跳过校验接口单测）。</code><br><code>双端验证：PC (1440×900) 与移动端 (390×844) 实测零横向溢出、零 Console 报错。</code></td>
+    </tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="note">仅 1 条外部访客测试提交（标题与正文均为「你好」，无实质需求），按分诊门控归档为 REJECTED，不引入无关代码改动。</div>
+  <div class="note">关联本轮已提交并验证通过的决赛 Complex Mode 引导升级同步部署上线。</div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <img id="lb-img" src="" alt="" />
+    <div class="lb-cap" id="lb-cap"></div>
+  </div>
+  <script>
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lb-img");
+    const lbCap = document.getElementById("lb-cap");
+    document.querySelectorAll("img.ev-img").forEach((img) => {
+      img.addEventListener("click", () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = img.dataset.caption || img.alt || "";
+        lb.classList.add("open");
+      });
+    });
+    lb.addEventListener("click", () => lb.classList.remove("open"));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") lb.classList.remove("open");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="la-static-base" content="/library-agent" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>自进化报告索引 (/evolution) · SJTU ZAGENT</title>
+  <script src="/library-agent/static-adapter.js?v=1"></script>
+  <script src="/library-agent/theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="/library-agent/evolution.css?v=2" />
+  <link rel="stylesheet" href="/library-agent/tour-companion.css?v=1" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <header class="evo-topbar">
+    <div class="evo-topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SJTU · ZAGENT</span>
+        <div class="brand-titles">
+          <h1>自进化报告索引 <span class="route-chip mono">/evolution</span></h1>
+          <p class="subtitle">全量历史自进化诊断与回归验收报告归档 · 点击任意卡片直达完整图文报告</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="btnThemeToggle"
+          data-theme-toggle
+          aria-pressed="false"
+          aria-label="切换夜间或日间模式"
+          title="切换日间 / 夜间模式"
+        >
+          <span class="theme-toggle-ico" aria-hidden="true">🌙</span>
+        </button>
+        <a href="/library-agent/our" class="ghost-btn">← 自进化工作台 (/our)</a>
+        <a href="/library-agent/staff" class="ghost-btn">馆员工作台</a>
+        <button type="button" class="ghost-btn" id="btnRefreshReports">↻ 刷新</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="evo-shell">
+    <section class="kpi-grid" aria-label="自进化报告总览">
+      <div class="kpi-card accent-sjtu">
+        <span class="kpi-label">归档报告总数</span>
+        <strong class="kpi-val mono" id="kpiReportTotal">0</strong>
+        <span class="kpi-sub">按生成时间倒序排列</span>
+      </div>
+      <div class="kpi-card accent-emerald">
+        <span class="kpi-label">关联结案记录</span>
+        <strong class="kpi-val mono" id="kpiLinkedTotal">0</strong>
+        <span class="kpi-sub">双通道误报工单与用户反馈</span>
+      </div>
+      <div class="kpi-card accent-blue">
+        <span class="kpi-label">最新报告时间</span>
+        <strong class="kpi-val mono kpi-val-sm" id="kpiLatestTime">—</strong>
+        <span class="kpi-sub" id="kpiTotalSize">总归档体积 —</span>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="报告检索">
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="reportSearchInput"
+          class="search-input"
+          placeholder="搜索报告标题、文件名、时间或核心 KPI 关键词..."
+          aria-label="搜索自进化报告"
+        />
+      </div>
+      <span class="result-count mono" id="resultCountLabel">共 0 份报告</span>
+    </section>
+
+    <section class="report-list" id="reportList" aria-live="polite">
+      <div class="empty-state">正在加载自进化报告索引...</div>
+    </section>
+  </main>
+
+  <script src="/library-agent/evolution.js?v=3"></script>
+  <script src="/library-agent/tour-companion.js?v=4"></script>
+</body>
+</html>

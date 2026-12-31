@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="la-static-base" content="/library-agent" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>交大主馆 C200 东区 · 自习座位智能感知与协同调度智能体</title>
+  <script src="/library-agent/static-adapter.js?v=1"></script>
+  <script src="/library-agent/theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="/library-agent/styles.css?v=36" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <!-- Top Global Causal Replay Header -->
+  <header class="topbar">
+    <div class="topbar-row topbar-main">
+      <div class="brand">
+        <span class="brand-badge">SJTU · ZAGENT</span>
+        <div class="brand-titles">
+          <h1>主馆 C200 东区座位智能感知与协同调度</h1>
+          <p class="subtitle">通用底座 + C200 全天实景因果回放（2026-10-29 · 108 座）</p>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="clock-pill" id="clockPill">
+          <span class="clock-dot"></span>
+          <span class="mono" id="clockText">2026-10-29 08:05:43</span>
+          <span class="frame-tag mono" id="frameTag">#001/175</span>
+        </div>
+
+        <div class="segmented" id="modelSwitch" role="group" aria-label="视觉模型档位选择">
+          <button class="seg-btn" data-model="yolo11n">n</button>
+          <button class="seg-btn" data-model="yolo11s">s</button>
+          <button class="seg-btn" data-model="yolo11m">m</button>
+          <button class="seg-btn" data-model="yolo11l">l</button>
+          <button class="seg-btn" data-model="yolo11x">x</button>
+          <button class="seg-btn is-ft" data-model="yolo11s_ft">sft</button>
+          <button class="seg-btn is-ft active" data-model="yolo11x_ft">xft</button>
+        </div>
+
+        <nav class="desktop-view-switch" id="desktopViewSwitch">
+          <button class="view-btn active" data-view="command">全景监控与馆员工作台</button>
+          <button class="view-btn" data-view="reader">读者找座与信息中心</button>
+        </nav>
+
+        <div class="top-utility-group" id="topUtilityGroup">
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="btnThemeToggle"
+            data-theme-toggle
+            aria-pressed="false"
+            aria-label="切换夜间或日间模式"
+            title="切换日间 / 夜间模式"
+          >
+            <span class="theme-toggle-ico" aria-hidden="true">🌙</span>
+          </button>
+
+          <button
+            type="button"
+            class="tour-trigger-btn"
+            id="btnStartTour"
+            aria-expanded="false"
+            aria-label="打开全站新手引导教程"
+            title="使用引导教程（重新查看全站功能）"
+          >
+            <span class="tour-trigger-ico" aria-hidden="true">?</span>
+          </button>
+
+          <a href="https://github.com/lorenzozanee/library-agent" target="_blank" rel="noopener" class="ghost-btn" style="text-decoration:none;font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid rgba(0,0,0,0.1)">GitHub 仓库 · 完整演示视频</a>
+          <button
+            type="button"
+            class="feedback-cta-btn"
+            id="btnOpenFeedback"
+            title="提交功能建议或反馈系统 Bug（支持附带截图，纳入系统自进化闭环）"
+          >
+            <svg class="feedback-cta-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 2.5a7.2 7.2 0 0 0-6.25 10.76l-.96 3.27a.6.6 0 0 0 .74.74l3.27-.96A7.2 7.2 0 1 0 10 2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M10 6.8v3.6M10 13.1h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span>提建议 / 报 Bug</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Causal Timeline Scrubber & Highlight Presets -->
+    <div class="topbar-row timeline-bar">
+      <div class="playback-group">
+        <button class="icon-btn" id="btnPrev" title="上一帧 (-5分钟)">◀</button>
+        <button class="primary-btn compact" id="btnPlay">▶ 播放全天</button>
+        <button class="icon-btn" id="btnNext" title="下一帧 (+5分钟)">▶</button>
+        <select id="speedSelect" class="speed-select" aria-label="播放速度">
+          <option value="1200">1x</option>
+          <option value="600" selected>2x</option>
+          <option value="280">4x</option>
+        </select>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input type="range" id="frameSlider" min="0" max="174" value="0" aria-label="时间轴进度" />
+      </div>
+
+      <div class="highlights-strip" id="highlightsStrip"></div>
+    </div>
+  </header>
+
+  <!-- KPI Summary Ribbon -->
+  <section class="kpi-ribbon" id="kpiRibbon">
+    <div class="kpi-card">
+      <span class="kpi-label">东区系统预约率（108座）</span>
+      <strong class="kpi-val mono" id="kpiOccupancy">0.0%</strong>
+      <span class="kpi-sub" id="kpiBookingBreak">预约 0（签到 0 · 暂离 0 · 未签 0）· 空闲 108</span>
+    </div>
+    <div class="kpi-card accent-ok">
+      <span class="kpi-label">视觉感知精度（真值评测）</span>
+      <strong class="kpi-val mono" id="kpiAccuracy">--%</strong>
+      <span class="kpi-sub" id="kpiVisionBreak">覆盖 103 座 · 加载中...</span>
+    </div>
+    <div class="kpi-card accent-warn">
+      <span class="kpi-label">待馆员人工核验</span>
+      <strong class="kpi-val mono" id="kpiPending">0</strong>
+      <span class="kpi-sub" id="kpiGrace">宽限观察中 0 · 绝不自动扣分</span>
+    </div>
+    <div class="kpi-card accent-blue">
+      <span class="kpi-label">信息中心只读提醒</span>
+      <strong class="kpi-val mono" id="kpiReminders">0</strong>
+      <span class="kpi-sub" id="kpiModelSpeed">单次幂等 · 模型 XFT</span>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="workspace" data-active-view="command" data-mobile-tab="reader">
+
+    <!-- VIEW 1: Command Center (Camera + 108 Floorplan + Librarian Workbench) -->
+    <section class="view-pane pane-command">
+      <div class="col-left">
+        <!-- Live Camera + ROI/Detection Canvas -->
+        <article class="panel panel-camera">
+          <div class="panel-head">
+            <div>
+              <h2>C201 东南角实景感知画面</h2>
+              <span class="panel-meta" id="cameraMetaText">原始去水印 · 实时叠加 ROI 与检测框</span>
+            </div>
+            <div class="toggle-group">
+              <div class="segmented segmented-sm" id="imageSourceSwitch" role="group" aria-label="识别画面版本选择">
+                <button type="button" class="seg-btn active" data-source="clean">原始去水印</button>
+                <button type="button" class="seg-btn" data-source="ai_restore">AI 修复版</button>
+              </div>
+              <label class="chip-toggle"><input type="checkbox" id="chkRoi" checked /> ROI 区域</label>
+              <label class="chip-toggle"><input type="checkbox" id="chkBbox" checked /> 目标检测框</label>
+            </div>
+          </div>
+          <div class="camera-stage" id="cameraStage">
+            <div class="camera-zoom-layer" id="cameraZoomLayer">
+              <img id="cameraImg" alt="C201 东南角实景画面" draggable="false" />
+              <canvas id="cameraCanvas" width="1280" height="720"></canvas>
+            </div>
+            <div class="camera-zoom-hint hidden" id="cameraZoomHint" role="status" aria-live="polite"></div>
+            <div class="camera-zoom-badge hidden" id="cameraZoomBadge" aria-live="polite"></div>
+          </div>
+          <div class="legend-row">
+            <span><i class="dot dot-occ"></i> 1 有人</span>
+            <span><i class="dot dot-item"></i> 2 仅物品</span>
+            <span><i class="dot dot-empty"></i> 0 空座</span>
+            <span><i class="dot dot-partial"></i> PARTIAL(仅判人)</span>
+            <span><i class="dot dot-anom"></i> 异常预警</span>
+          </div>
+          <div class="model-bench-strip" id="modelBenchStrip"></div>
+        </article>
+
+        <!-- 108-Seat Interactive Floorplan -->
+        <article class="panel panel-floorplan">
+          <div class="panel-head">
+            <div>
+              <h2>C200 东区 108 座实时态势平面图</h2>
+              <span class="panel-meta">点击任意座位查看当日排期（booked_slots）与状态轨迹</span>
+            </div>
+            <span class="badge-subtle">摄像头在底部朝北拍摄 ↑</span>
+          </div>
+          <div class="floorplan-zone-bar" aria-hidden="true">
+            <span class="fp-zone-tag">西侧 6 人长桌区（025–108）</span>
+            <span class="fp-zone-tag fp-zone-east">东侧靠窗卡座（001–024）</span>
+          </div>
+          <div class="floorplan-wrap">
+            <div class="floorplan-grid" id="floorplanGrid"></div>
+          </div>
+          <div class="floorplan-scroll-hint">← 左右滑动查看全区 108 座 →</div>
+          <div class="legend-row">
+            <span><i class="sw sw-free"></i> 空闲 FREE</span>
+            <span><i class="sw sw-checked"></i> 在座 CHECKED_IN</span>
+            <span><i class="sw sw-temp"></i> 合法暂离 TEMP_LEAVE</span>
+            <span><i class="sw sw-reserved"></i> 已约未签</span>
+            <span><i class="sw sw-alert"></i> 存在异常/工单</span>
+          </div>
+          <div class="legend-row legend-coverage" id="coverageLegend">
+            <span><i class="cov-ico cov-ico-full"></i> FULL 全可见(人+物)</span>
+            <span><i class="cov-ico cov-ico-partial"></i> PARTIAL 仅判人</span>
+            <span><i class="cov-ico cov-ico-blind">×</i> BLIND 视角盲区</span>
+            <span><i class="cov-ico cov-ico-nocam">⊘</i> NO_CAMERA 无监控</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="col-right">
+        <!-- Librarian Workbench: Tickets + Ops Q&A -->
+        <article class="panel panel-librarian">
+          <div class="panel-head">
+            <div>
+              <h2>馆员预警核验与运维工作台</h2>
+              <span class="panel-meta">Human-in-the-Loop · 最终处置权 100% 归馆员</span>
+            </div>
+            <div class="mini-tabs" id="librarianTabs">
+              <button class="mini-tab active" data-ltab="tickets">核验工单 <span class="count-pill" id="ticketCountBadge">0</span></button>
+              <button class="mini-tab" data-ltab="ops">智能运维问答</button>
+            </div>
+          </div>
+
+          <!-- Sub-pane A: Tickets -->
+          <div class="subpane active" id="ltabTickets">
+            <div class="threshold-box" id="thresholdBox">
+              <div class="threshold-summary">
+                <div class="threshold-summary-main">
+                  <span class="threshold-label">预警阈值</span>
+                  <span class="threshold-pills mono" id="thresholdSummaryText">人占座 10m · 物品占座 15m · 未用/久离 45m</span>
+                  <span class="threshold-custom-tag hidden" id="thresholdCustomTag">已自定义</span>
+                </div>
+                <button type="button" class="threshold-toggle-btn" id="btnToggleThresholds" aria-expanded="false" aria-controls="thresholdForm">自定义 ▾</button>
+              </div>
+              <form class="threshold-form hidden" id="thresholdForm" novalidate>
+                <div class="threshold-grid">
+                  <label class="th-field" for="inputT1Min">
+                    <span class="th-field-title">人占座</span>
+                    <span class="th-field-sub">无约坐人 · 默认10分</span>
+                    <div class="th-input-wrap">
+                      <input type="number" id="inputT1Min" min="5" max="120" step="1" value="10" inputmode="numeric" />
+                      <span>分钟</span>
+                    </div>
+                  </label>
+                  <label class="th-field" for="inputT2Min">
+                    <span class="th-field-title">物品占座</span>
+                    <span class="th-field-sub">无约留物 · 默认15分</span>
+                    <div class="th-input-wrap">
+                      <input type="number" id="inputT2Min" min="5" max="120" step="1" value="15" inputmode="numeric" />
+                      <span>分钟</span>
+                    </div>
+                  </label>
+                  <label class="th-field" for="inputAbsenceMin">
+                    <span class="th-field-title">未用 / 长时间离座</span>
+                    <span class="th-field-sub">两项同值 · 默认45分</span>
+                    <div class="th-input-wrap">
+                      <input type="number" id="inputAbsenceMin" min="5" max="240" step="1" value="45" inputmode="numeric" />
+                      <span>分钟</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="threshold-actions">
+                  <span class="threshold-feedback" id="thresholdFeedback" aria-live="polite">范围：占座 5~120 分，未用/离座 5~240 分</span>
+                  <div class="threshold-btn-group">
+                    <button type="button" class="act-btn" id="btnResetThresholds">恢复默认</button>
+                    <button type="submit" class="primary-btn compact" id="btnApplyThresholds">应用并重算</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div class="filter-bar" id="ticketFilterBar">
+              <button class="filter-chip active" data-filter="PENDING_VERIFY">待核验</button>
+              <button class="filter-chip" data-filter="IN_GRACE">宽限观察</button>
+              <button class="filter-chip" data-filter="CLOSED">已处置/消警</button>
+              <button class="filter-chip" data-filter="ALL">全部</button>
+            </div>
+            <div class="ticket-list" id="ticketList"></div>
+          </div>
+
+          <!-- Sub-pane B: Librarian Natural Language Q&A -->
+          <div class="subpane" id="ltabOps">
+            <div class="quick-prompts" data-role="librarian">
+              <button class="prompt-chip" data-q="总结现在 C200 东区的整体预约率、空闲位和待核验工单情况">当前态势与待核验汇总</button>
+              <button class="prompt-chip" data-q="今天目前为止哪些座位异常频次最高？异常类型怎么分布？">今日占座热点统计</button>
+              <button class="prompt-chip" data-q="查看 LC2-E-097 的详细状态轨迹和工单情况">查 LC2-E-097 轨迹</button>
+            </div>
+            <div class="chat-feed" id="librarianChatFeed">
+              <div class="welcome-bubble">
+                <strong>你好！我是馆员空间运维智能助手。</strong>
+                <p>可直接用自然语言查询当前东区预约率、待核验异常工单队列、今日高频占座热点及任意单座历史轨迹与证据；也可点击上方快捷问题一键提问。</p>
+              </div>
+            </div>
+            <form class="chat-form" id="librarianChatForm">
+              <input type="text" id="librarianInput" placeholder="向馆员运维助手提问（如：现在待核验工单有哪些？）" autocomplete="off" />
+              <button type="submit" class="primary-btn">发送</button>
+            </form>
+          </div>
+
+          <div class="librarian-internal-foot">
+            <span>系统自进化闭环</span>
+            <a
+              href="/library-agent/our"
+              class="our-portal-link"
+              id="btnOpenOurPortal"
+              title="自进化工作台（直接浏览历史记录，验证口令后可操作）"
+            >内部自进化工作台 (/our) ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Reader Natural Language Seat Finder + Simulated Info Center -->
+    <section class="view-pane pane-reader">
+      <div class="reader-grid">
+        <!-- Reader Seat Finder -->
+        <article class="panel panel-reader-chat">
+          <div class="panel-head">
+            <div>
+              <h2>读者自然语言智能找座与异常反馈（覆盖 C200 东区 108 座）</h2>
+              <span class="panel-meta">智能体语义规划 · 只读找座 + 中台大模型审核设施/环境报修 · 一期不代预约</span>
+            </div>
+            <div class="panel-head-actions">
+              <button
+                type="button"
+                class="real-env-btn"
+                id="btnRealEnvAssumption"
+                aria-expanded="false"
+                aria-controls="realEnvFloat"
+                title="查看一期真实环境下交我办 AI 找座的完整流程演示"
+              >
+                <svg class="real-env-btn-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="2.2" y="4.2" width="15.6" height="11.6" rx="2.4" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M8.4 7.9l4.3 2.6-4.3 2.6V7.9Z" fill="currentColor"/>
+                </svg>
+                <span>真实环境假设</span>
+              </button>
+              <span class="whitelist-badge">🔒 安全护栏模式</span>
+            </div>
+          </div>
+
+          <div class="quick-prompts" data-role="reader">
+            <button class="prompt-chip" data-q="帮我找一个从现在开始能连坐3小时、安静、靠窗且避开柱子的单人隔板位">安静靠窗避柱连坐3h</button>
+            <button class="prompt-chip" data-q="电脑需要充电，帮我找一个现在起能连坐2小时、有电源插座的空闲座位">找有插座连坐2h</button>
+            <button class="prompt-chip" data-q="今天下午两点到五点，有没有不西晒、靠窗的座位？">下午2-5点靠窗不西晒</button>
+            <button class="prompt-chip" data-q="现在想找一个临近过道、视野开阔的空位，坐2小时">临过道视野开阔2h</button>
+            <button class="prompt-chip" data-q="晚上7点到10点还有能连坐3小时的靠窗单人卡座吗？">晚7-10点靠窗连坐3h</button>
+            <button class="prompt-chip prompt-chip-report" data-q="LC2-E-019 的电源插座松动充不了电了，请帮我反馈给管理员维修">⚡ 报修 019 号座插座故障</button>
+          </div>
+
+          <div class="chat-feed reader-feed" id="readerChatFeed">
+            <div class="welcome-bubble">
+              <strong>你好！我是 C200 东区智能找座与异常反馈助手。</strong>
+              <p>直接用自然语言告诉我找座需求（时间段、连坐时长、插座、单人隔板/长桌、靠窗采光、避柱等），我将实时查询当前因果时刻（<span class="mono" id="welcomeClock">08:05</span>）全区 108 座排期；如遇<strong>插座损坏、灯具故障、桌椅松动或环境异常</strong>也可直接在此反馈，经中台大模型审核通过后将自动生成工单派发给管理员。</p>
+            </div>
+          </div>
+
+          <form class="chat-form" id="readerChatForm">
+            <input type="text" id="readerInput" placeholder="例：找有插座连坐3h单人位，或反馈「LC2-E-019 插座坏了」..." autocomplete="off" />
+            <button type="submit" class="primary-btn">发送</button>
+          </form>
+        </article>
+
+        <!-- Simulated JWB Info Center Inbox -->
+        <article class="panel panel-inbox">
+          <div class="panel-head">
+            <div>
+              <h2>模拟「交我办·信息中心」单向通知</h2>
+              <span class="panel-meta">只读温和提醒 · 单次幂等不轰炸 · 宽限期回座自动消警</span>
+            </div>
+            <span class="count-pill" id="inboxCountBadge">0</span>
+          </div>
+          <div class="inbox-notice">
+            本渠道仅推送<strong>单向只读提醒</strong>（无远程“确认按钮”，杜绝远程续命漏洞）；读者在宽限期内真实回座或刷闸机暂离/签退，系统自动消警。
+          </div>
+          <div class="inbox-list" id="inboxList"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav">
+    <button class="mnav-btn active" data-mtab="reader">
+      <span class="mnav-ico">✦</span><span>智能找座</span>
+    </button>
+    <button class="mnav-btn" data-mtab="inbox">
+      <span class="mnav-ico">✉</span><span>信息中心</span>
+    </button>
+    <button class="mnav-btn" data-mtab="camera">
+      <span class="mnav-ico">◉</span><span>实景态势</span>
+    </button>
+    <button class="mnav-btn" data-mtab="librarian">
+      <span class="mnav-ico">✓</span><span>馆员工单</span>
+    </button>
+  </nav>
+
+  <!-- Seat Detail Modal -->
+  <div class="modal-backdrop hidden" id="seatModal" role="dialog" aria-modal="true" aria-labelledby="modalSeatTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalSeatTitle" class="mono">LC2-E-097</h3>
+          <p id="modalSeatSub" class="panel-meta"></p>
+        </div>
+        <button class="icon-btn" id="btnCloseModal" aria-label="关闭座位详情">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Simulated JWB Booking Floorplan Modal (Reader Recommendation -> Booking Map) -->
+  <div class="modal-backdrop hidden" id="bookingMapModal" role="dialog" aria-modal="true" aria-labelledby="jwbModalTitle">
+    <div class="modal-card modal-card-jwb">
+      <div class="modal-head jwb-modal-head">
+        <div>
+          <h3 id="jwbModalTitle">交我办 · 主馆 C200 东区实时选座平面图</h3>
+          <p id="jwbModalSub" class="panel-meta">基于当前时刻至闭馆（22:30）真实预约排期渲染 · 仅只读指引不代下单</p>
+        </div>
+        <button class="icon-btn" id="btnCloseJwbModal" aria-label="关闭选座平面图">✕</button>
+      </div>
+      <div class="modal-body jwb-modal-body" id="jwbModalBody">
+        <div class="jwb-rec-banner" id="jwbRecBanner"></div>
+        <div class="jwb-map-stage" id="jwbMapStage">
+          <div class="jwb-map-board" id="jwbMapBoard"></div>
+        </div>
+        <div class="jwb-seat-inspector" id="jwbSeatInspector"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- False-Positive Rejection Reason Modal (System Self-Evolution) -->
+  <div class="modal-backdrop hidden" id="fpRejectModal" role="dialog" aria-modal="true" aria-labelledby="fpModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="fpModalTitle">误报驳回 · 填写原因用于系统自进化</h3>
+          <p id="fpModalSub" class="panel-meta">系统将按时间持久化保存工单详情与驳回原因，供后续版本自动排查优化</p>
+        </div>
+        <button class="icon-btn" id="btnCloseFpModal" aria-label="关闭驳回弹窗">✕</button>
+      </div>
+      <form class="modal-body" id="fpRejectForm" novalidate>
+        <div class="fp-ticket-preview" id="fpTicketPreview"></div>
+        <div class="fp-apology-hint hidden" id="fpApologyHint"></div>
+        <div>
+          <span class="fp-field-label">快捷原因（点击填入）</span>
+          <div class="fp-quick-chips" id="fpQuickChips">
+            <button type="button" class="prompt-chip" data-fp-reason="桌面固定设施误检（如桌面照灯、隔板、椅背不属于个人物品）">固定设施误检(灯具/隔板)</button>
+            <button type="button" class="prompt-chip" data-fp-reason="邻座读者的物品或手臂跨座串检导致空座误报">邻座物品/人员串检</button>
+            <button type="button" class="prompt-chip" data-fp-reason="读者实际在座（低头伏案或高隔板遮挡导致视觉漏检）">读者在座(伏案/遮挡漏检)</button>
+            <button type="button" class="prompt-chip" data-fp-reason="预约或闸机数据同步存在短时延迟，现场状态正常">预约/闸机延迟</button>
+          </div>
+        </div>
+        <label class="fp-textarea-wrap" for="fpReasonInput">
+          <span class="fp-field-label">驳回原因 <strong style="color:var(--rose)">*</strong>（必填）</span>
+          <textarea id="fpReasonInput" rows="3" maxlength="1000" placeholder="请具体说明为何判定为误报（例如：007 桌面发光条是固定桌面照灯，不是遗留物品）..." required></textarea>
+        </label>
+        <div class="img-upload-block">
+          <div class="img-upload-head">
+            <span class="fp-field-label" style="margin-bottom:0">补充图片（选填 · 支持实拍或圈注截图）</span>
+            <span class="img-upload-count mono" id="fpAttachCount">0 / 4</span>
+          </div>
+          <div class="img-dropzone" id="fpDropzone" tabindex="0" role="button" aria-label="点击、拖拽或粘贴上传补充图片">
+            <input type="file" id="fpFileInput" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+            <span class="img-dropzone-text">点击选图、拖拽至此，或直接 <b>Ctrl/Cmd + V</b> 粘贴截图（JPEG/PNG/WebP/GIF，≤5MB）</span>
+          </div>
+          <div class="img-preview-grid hidden" id="fpAttachPreview"></div>
+        </div>
+        <details class="internal-token-box" id="fpInternalTokenBox">
+          <summary>
+            <span>内部团队通道（选填 · 普通用户无需填写）</span>
+            <span class="internal-saved-tag hidden" id="fpTokenSavedTag">已载入本机口令</span>
+          </summary>
+          <div class="internal-token-body">
+            <input type="password" id="fpInternalTokenInput" class="fb-input" maxlength="256" autocomplete="new-password" spellcheck="false" placeholder="团队成员输入内部口令（留空或非内部人员照常提交）" />
+            <label class="internal-remember">
+              <input type="checkbox" id="fpRememberToken" />
+              <span>仅在个人设备上记住口令（公用演示机请勿勾选）</span>
+            </label>
+          </div>
+        </details>
+        <div class="fp-form-error hidden" id="fpFormError" role="alert"></div>
+        <div class="fp-modal-actions">
+          <button type="button" class="act-btn" id="btnCancelFpModal">取消</button>
+          <button type="submit" class="primary-btn" id="btnSubmitFpModal">确认误报驳回并记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User Suggestion / Bug Feedback Modal (System Self-Evolution) -->
+  <div class="modal-backdrop hidden" id="userFeedbackModal" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle">
+    <div class="modal-card modal-card-feedback">
+      <div class="modal-head feedback-modal-head">
+        <div>
+          <h3 id="fbModalTitle">提建议 / 反馈 Bug · 系统自进化通道</h3>
+          <p class="panel-meta">提交内容将持久化留存于服务器，下次版本部署前由智能体自动研判实现或退回人工决策</p>
+        </div>
+        <button class="icon-btn" id="btnCloseFeedbackModal" aria-label="关闭反馈弹窗">✕</button>
+      </div>
+      <form class="modal-body" id="userFeedbackForm" novalidate>
+        <div class="fb-tour-practice-banner hidden" id="fbTourPracticeBanner" role="status">
+          🧪 <strong>新手引导演练模式：</strong>本次提交仅用于完整体验反馈流程，<strong>不会写入服务器自进化队列</strong>；如需提交真实建议或 Bug，请在完成引导后再打开本窗口。
+        </div>
+        <div>
+          <span class="fp-field-label">反馈类型</span>
+          <div class="fb-cat-group" id="fbCategoryGroup" role="radiogroup" aria-label="反馈类型">
+            <button type="button" class="fb-cat-btn active" role="radio" data-cat="BUG" aria-checked="true">🐞 Bug 反馈</button>
+            <button type="button" class="fb-cat-btn" role="radio" data-cat="FEATURE" aria-checked="false">✨ 功能建议</button>
+            <button type="button" class="fb-cat-btn" role="radio" data-cat="UX" aria-checked="false">🎯 体验优化</button>
+          </div>
+        </div>
+
+        <div class="fb-two-col">
+          <label class="fb-field" for="fbRoleSelect">
+            <span class="fp-field-label">当前角色</span>
+            <select id="fbRoleSelect" class="fb-input">
+              <option value="librarian">图书馆管理员</option>
+              <option value="reader">在校读者</option>
+              <option value="visitor">评委 / 体验者</option>
+            </select>
+          </label>
+          <label class="fb-field" for="fbContactInput">
+            <span class="fp-field-label">称呼 / 联系方式（选填）</span>
+            <input type="text" id="fbContactInput" class="fb-input" maxlength="120" placeholder="如：李馆员 / 邮箱或微信号" />
+          </label>
+        </div>
+
+        <label class="fb-field" for="fbTitleInput">
+          <span class="fp-field-label">标题摘要（选填）</span>
+          <input type="text" id="fbTitleInput" class="fb-input" maxlength="120" placeholder="一句话概括问题或建议（留空将自动从描述提炼）" />
+        </label>
+
+        <label class="fp-textarea-wrap" for="fbDescInput">
+          <div class="img-upload-head">
+            <span class="fp-field-label" style="margin-bottom:0">详细描述 <strong style="color:var(--rose)">*</strong>（必填）</span>
+            <span class="img-upload-count mono" id="fbDescCount">0 / 2000</span>
+          </div>
+          <textarea id="fbDescInput" class="fb-textarea" rows="4" maxlength="2000" placeholder="请描述遇到的 Bug 现象与复现步骤，或希望新增的功能/交互改进..." required></textarea>
+        </label>
+
+        <div class="img-upload-block">
+          <div class="img-upload-head">
+            <span class="fp-field-label" style="margin-bottom:0">附带截图 / 图片（选填 · 最多 4 张）</span>
+            <span class="img-upload-count mono" id="fbAttachCount">0 / 4</span>
+          </div>
+          <div class="img-dropzone" id="fbDropzone" tabindex="0" role="button" aria-label="点击、拖拽或粘贴上传截图">
+            <input type="file" id="fbFileInput" class="sr-only" tabindex="-1" aria-hidden="true" accept="image/jpeg,image/png,image/webp,image/gif" multiple />
+            <span class="img-dropzone-text">点击选图、拖拽至此，或直接 <b>Ctrl/Cmd + V</b> 粘贴截图（JPEG/PNG/WebP/GIF，≤5MB）</span>
+          </div>
+          <div class="img-preview-grid hidden" id="fbAttachPreview"></div>
+        </div>
+
+        <div class="fb-context-strip" id="fbContextStrip"></div>
+        <details class="internal-token-box" id="fbInternalTokenBox">
+          <summary>
+            <span>内部团队通道（选填 · 普通用户无需填写）</span>
+            <span class="internal-saved-tag hidden" id="fbTokenSavedTag">已载入本机口令</span>
+          </summary>
+          <div class="internal-token-body">
+            <input type="password" id="fbInternalTokenInput" class="fb-input" maxlength="256" autocomplete="new-password" spellcheck="false" placeholder="团队成员输入内部口令（留空或非内部人员照常提交）" />
+            <label class="internal-remember">
+              <input type="checkbox" id="fbRememberToken" />
+              <span>仅在个人设备上记住口令（公用演示机请勿勾选）</span>
+            </label>
+            <a href="/library-agent/our" class="internal-our-hint-link">进入内部自进化工作台 (/our) ↗</a>
+          </div>
+        </details>
+        <div class="fp-form-error hidden" id="fbFormError" role="alert"></div>
+
+        <div class="fp-modal-actions fb-modal-actions">
+          <button type="button" class="act-btn fb-clear-draft-btn hidden" id="btnClearFeedbackDraft">清空草稿</button>
+          <button type="button" class="act-btn" id="btnCancelFeedbackModal" title="关闭弹窗并暂存已填内容与截图，稍后可继续编辑">暂存收起</button>
+          <button type="submit" class="primary-btn" id="btnSubmitFeedbackModal">提交至自进化队列</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Real-Environment Assumption Floating Demo Player (reader panel entry) -->
+  <div class="real-env-float hidden" id="realEnvFloat" role="dialog" aria-modal="false" aria-label="真实环境假设演示视频">
+    <div class="real-env-float-head">
+      <span class="real-env-float-title">真实环境假设 · AI 找座流程</span>
+      <button type="button" class="real-env-float-close" id="btnCloseRealEnv" aria-label="关闭演示视频">✕</button>
+    </div>
+    <video
+      class="real-env-video"
+      id="realEnvVideo"
+      src="/library-agent/media/ai_seat_flow_short.mp4?v=1"
+      playsinline
+      muted
+      preload="metadata"
+      controls
+    ></video>
+    <p class="real-env-hint">播完可再次点击播放 · <a id="ghFullDemoLink" href="https://github.com/lorenzozanee/library-agent/blob/main/web/media/live_demo_combined.mp4" target="_blank" rel="noopener" style="color:var(--sjtu-red,#9e1b32);font-weight:600;text-decoration:underline">在 GitHub 仓库观看完整演示视频 ↗</a></p>
+  </div>
+
+  <!-- Transient Toast Feedback -->
+  <div class="toast-banner hidden" id="toastBanner" role="status" aria-live="polite"></div>
+
+  <script src="/library-agent/tour.js?v=11"></script>
+  <script src="/library-agent/app.js?v=45"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="la-static-base" content="/library-agent" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>全局功能开关设置 (/setting) · SJTU ZAGENT</title>
+  <script src="/library-agent/static-adapter.js?v=1"></script>
+  <script src="/library-agent/theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="/library-agent/setting.css?v=8" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <header class="setting-topbar">
+    <div class="setting-topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SJTU · ZAGENT</span>
+        <div class="brand-titles">
+          <h1>全局功能开关设置 <span class="route-chip mono">/setting</span></h1>
+          <p class="subtitle">服务端持久化配置 · 修改后实时作用于全部在线与新访问客户端</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="btnThemeToggle"
+          data-theme-toggle
+          aria-pressed="false"
+          aria-label="切换夜间或日间模式"
+          title="切换日间 / 夜间模式"
+        >
+          <span class="theme-toggle-ico" aria-hidden="true">🌙</span>
+        </button>
+        <a href="/library-agent/staff" class="ghost-btn">← 馆员工作台</a>
+        <a href="/library-agent/our" class="ghost-btn hidden" id="linkOurPortal">自进化工作台 (/our)</a>
+        <button type="button" class="ghost-btn danger-ghost hidden" id="btnLogout">锁定退出</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="setting-shell">
+    <!-- Loading State -->
+    <section class="gate-card" id="loadingGate" aria-live="polite">
+      <div class="gate-icon" aria-hidden="true">⏳</div>
+      <h2>正在验证访问权限...</h2>
+      <p class="gate-desc">正在检查本设备的持久授权会话，请稍候。</p>
+    </section>
+
+    <!-- Strict Token Gate (Blocks entry until EVOLUTION_OWNER_TOKEN verified) -->
+    <section class="gate-card hidden" id="authGate" aria-label="内部操作口令验证">
+      <div class="gate-icon" aria-hidden="true">🔐</div>
+      <h2>内部全局功能设置验证</h2>
+      <p class="gate-desc">
+        本页面用于控制服务器上<strong>所有访问界面</strong>的功能开关，仅限内部自进化工作台授权人员进入。验证通过后本设备将持久免密（与 <code>/our</code> 共用授权会话）。
+      </p>
+
+      <div class="gate-unconfigured hidden" id="gateUnconfigured" role="alert">
+        服务端尚未配置内部操作口令，当前无法进入全局设置（Fail-Closed 保护）。
+      </div>
+
+      <form class="gate-form" id="authForm" novalidate>
+        <label class="field-label" for="tokenInput">内部唯一操作口令</label>
+        <div class="token-input-wrap">
+          <input
+            type="password"
+            id="tokenInput"
+            class="text-input"
+            maxlength="256"
+            autocomplete="new-password"
+            spellcheck="false"
+            placeholder="请输入内部操作口令"
+            aria-label="内部操作口令"
+            required
+          />
+          <button
+            type="button"
+            class="toggle-eye-btn"
+            id="btnToggleTokenVis"
+            aria-label="显示或隐藏口令"
+            aria-pressed="false"
+          >显示</button>
+        </div>
+        <div class="form-error hidden" id="authError" role="alert"></div>
+        <button type="submit" class="primary-btn full-btn" id="btnLoginSubmit">验证并进入设置</button>
+      </form>
+    </section>
+
+    <!-- Authenticated Global Settings Dashboard -->
+    <section class="settings-panel hidden" id="settingsPanel" aria-label="全局功能开关列表">
+      <div class="status-banner">
+        <div class="status-banner-main">
+          <span class="unlocked-pill">🔓 已授权 · 全局实时生效</span>
+          <span class="status-meta mono" id="settingsMetaText">配置版本 v1 · 默认配置</span>
+        </div>
+        <div class="status-banner-actions">
+          <button type="button" class="ghost-btn" id="btnRefreshSettings">↻ 刷新状态</button>
+          <button type="button" class="ghost-btn danger-ghost" id="btnResetDefaults">恢复全部默认</button>
+        </div>
+      </div>
+
+      <div class="global-notice">
+        <strong>全局作用域说明：</strong>以下开关持久化保存在服务端。任意切换后，服务器上所有新打开的页面立即生效，已打开的 <code>/staff</code> 与 <code>/reader</code> 页面将在 2.5 秒内自动同步更新。核心安全红线（绝不自动扣分/释座、只读找座边界、人工终审权）不受此页面影响。
+      </div>
+
+      <div class="groups-stack" id="settingsGroups"></div>
+    </section>
+  </main>
+
+  <div class="toast-banner hidden" id="settingToast" role="status" aria-live="polite"></div>
+
+  <script src="/library-agent/setting.js?v=11"></script>
+</body>
+</html>

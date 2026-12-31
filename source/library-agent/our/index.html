@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="la-static-base" content="/library-agent" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>自进化内部工作台 (/our) · SJTU ZAGENT</title>
+  <script src="/library-agent/static-adapter.js?v=1"></script>
+  <script src="/library-agent/theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="/library-agent/our.css?v=9" />
+  <link rel="stylesheet" href="/library-agent/tour-companion.css?v=1" />
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <!-- Workbench (Directly accessible in read-only mode; inline token input unlocks operations) -->
+  <div class="workbench" id="workbench">
+    <header class="our-topbar">
+      <div class="our-topbar-inner">
+        <div class="brand">
+          <span class="brand-badge">SJTU · ZAGENT</span>
+          <div class="brand-titles">
+            <h1>自进化内部工作台 <span class="route-chip mono">/our</span></h1>
+            <p class="subtitle">浏览双通道全量历史与证据原图 · 验证操作口令后可撰写处理建议与流转状态</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="auth-status-pill readonly"
+            id="btnAuthStatusPill"
+            title="点击定位至操作口令输入框"
+          >
+            <span id="authStatusIcon" aria-hidden="true">🔒</span>
+            <span id="authStatusLabel">只读模式</span>
+          </button>
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            id="btnThemeToggle"
+            data-theme-toggle
+            aria-pressed="false"
+            aria-label="切换夜间或日间模式"
+            title="切换日间 / 夜间模式"
+          >
+            <span class="theme-toggle-ico" aria-hidden="true">🌙</span>
+          </button>
+          <button
+            type="button"
+            class="ghost-btn hidden"
+            id="btnToggleViewMode"
+            title="在内部编辑模式与只读预览模式间自由切换（无需重新输入口令）"
+          >👁 切换只读</button>
+          <a href="/library-agent/staff" class="ghost-btn">← 馆员工作台</a>
+          <a href="/library-agent/evolution" class="ghost-btn hidden" id="linkEvolutionReports">📄 自进化报告 (/evolution)</a>
+          <a href="/library-agent/setting" class="ghost-btn hidden" id="linkGlobalSetting">全局设置 (/setting)</a>
+          <button type="button" class="ghost-btn" id="btnRefreshAll">↻ 刷新</button>
+          <button type="button" class="ghost-btn danger-ghost hidden" id="btnLogout">退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="our-shell">
+      <!-- Inline Operation Token Bar (Shown while in read-only mode) -->
+      <section class="auth-inline-bar" id="ownerAuthBar" aria-label="操作口令验证">
+        <div class="auth-inline-copy">
+          <div class="auth-inline-title">
+            <span class="auth-lock-badge" aria-hidden="true">🔒</span>
+            <strong>当前为只读浏览模式</strong>
+          </div>
+          <p class="auth-inline-sub" id="authInlineSub">
+            可直接查看全量记录、证据原图与处理进度；输入内部操作口令验证后即可撰写处理建议与流转状态。
+          </p>
+        </div>
+
+        <div class="auth-inline-right">
+          <div class="auth-unconfigured hidden" id="authUnconfigured" role="alert">
+            服务端尚未配置操作口令，当前仅支持只读浏览。
+          </div>
+
+          <form class="auth-inline-form" id="authForm" novalidate>
+            <div class="token-input-wrap">
+              <input
+                type="password"
+                id="tokenInput"
+                class="text-input"
+                maxlength="256"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="请输入内部操作口令解锁写操作"
+                aria-label="内部操作口令"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-eye-btn"
+                id="btnToggleTokenVis"
+                aria-label="显示或隐藏口令"
+                aria-pressed="false"
+              >显示</button>
+              <button type="submit" class="primary-btn compact" id="btnLoginSubmit">验证解锁</button>
+            </div>
+            <div class="form-error hidden" id="authError" role="alert"></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Global KPI Summary -->
+      <section class="kpi-grid readonly-mode" id="kpiGrid" aria-label="自进化队列统计">
+        <div class="kpi-card accent-pending">
+          <span class="kpi-label">待处理队列（PENDING）</span>
+          <strong class="kpi-val mono" id="kpiPending">0</strong>
+          <span class="kpi-sub" id="kpiPendingSub">误报 0 · 用户反馈 0</span>
+        </div>
+        <div class="kpi-card accent-human">
+          <span class="kpi-label">待人工拍板（NEEDS_HUMAN）</span>
+          <strong class="kpi-val mono" id="kpiNeedsHuman">0</strong>
+          <span class="kpi-sub">可补充建议后一键重新投入待处理</span>
+        </div>
+        <div class="kpi-card accent-guidance hidden" id="kpiGuidanceCard">
+          <span class="kpi-label">已附内部处理建议</span>
+          <strong class="kpi-val mono" id="kpiGuidance">0</strong>
+          <span class="kpi-sub">下次部署前自进化检查自动带回 Agent</span>
+        </div>
+        <div class="kpi-card accent-resolved">
+          <span class="kpi-label">累计已解决（RESOLVED）</span>
+          <strong class="kpi-val mono" id="kpiResolved">0</strong>
+          <span class="kpi-sub" id="kpiTotalSub">历史总记录 0 条</span>
+        </div>
+      </section>
+
+      <!-- 4 Main Self-Evolution Channels -->
+      <nav class="channel-tabs" id="channelTabs" role="tablist" aria-label="自进化频道切换">
+        <button type="button" class="channel-tab active" role="tab" data-tab="fp" aria-selected="true" aria-controls="recordsFeed">
+          <span class="tab-icon" aria-hidden="true">🎯</span>
+          <span class="tab-label">误报工单</span>
+          <span class="tab-badge mono" id="tabBadgeFp" title="待处理 / 历史总计">0 / 0</span>
+        </button>
+        <button type="button" class="channel-tab" role="tab" data-tab="BUG" aria-selected="false" aria-controls="recordsFeed">
+          <span class="tab-icon" aria-hidden="true">🐞</span>
+          <span class="tab-label">Bug 反馈</span>
+          <span class="tab-badge mono" id="tabBadgeBug" title="待处理 / 历史总计">0 / 0</span>
+        </button>
+        <button type="button" class="channel-tab" role="tab" data-tab="FEATURE" aria-selected="false" aria-controls="recordsFeed">
+          <span class="tab-icon" aria-hidden="true">✨</span>
+          <span class="tab-label">功能建议</span>
+          <span class="tab-badge mono" id="tabBadgeFeature" title="待处理 / 历史总计">0 / 0</span>
+        </button>
+        <button type="button" class="channel-tab" role="tab" data-tab="UX" aria-selected="false" aria-controls="recordsFeed">
+          <span class="tab-icon" aria-hidden="true">🧭</span>
+          <span class="tab-label">体验优化</span>
+          <span class="tab-badge mono" id="tabBadgeUx" title="待处理 / 历史总计">0 / 0</span>
+        </button>
+      </nav>
+
+      <!-- Filter & Search Bar -->
+      <section class="toolbar" aria-label="状态筛选与搜索">
+        <div class="status-filters" id="statusFilters" role="group" aria-label="处理状态筛选">
+          <button type="button" class="filter-chip active" data-status="ALL" aria-pressed="true">全部 <span class="chip-cnt mono" data-cnt="ALL">0</span></button>
+          <button type="button" class="filter-chip" data-status="PENDING" aria-pressed="false">待处理 <span class="chip-cnt mono" data-cnt="PENDING">0</span></button>
+          <button type="button" class="filter-chip" data-status="NEEDS_HUMAN" aria-pressed="false">待人工决策 <span class="chip-cnt mono" data-cnt="NEEDS_HUMAN">0</span></button>
+          <button type="button" class="filter-chip" data-status="RESOLVED" aria-pressed="false">已解决 <span class="chip-cnt mono" data-cnt="RESOLVED">0</span></button>
+          <button type="button" class="filter-chip" data-status="REJECTED" aria-pressed="false">已驳回 <span class="chip-cnt mono" data-cnt="REJECTED">0</span></button>
+        </div>
+        <div class="toolbar-right">
+          <select id="trustFilter" class="select-input hidden" aria-label="来源信任级别筛选">
+            <option value="ALL">全部来源</option>
+            <option value="INTERNAL">仅内部通道</option>
+            <option value="EXTERNAL">仅外部访客</option>
+          </select>
+          <select id="visibilityFilter" class="select-input hidden" aria-label="只读可见性筛选">
+            <option value="ALL">全部可见性</option>
+            <option value="VISIBLE">仅只读可见</option>
+            <option value="HIDDEN">仅只读已隐藏</option>
+          </select>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="搜索 ID、座位、标题、描述..."
+            aria-label="搜索记录"
+          />
+        </div>
+      </section>
+
+      <!-- Active Channel Banner -->
+      <div class="channel-hint" id="channelHint"></div>
+
+      <!-- Records Feed -->
+      <section class="records-feed" id="recordsFeed" role="tabpanel" aria-live="polite"></section>
+    </div>
+  </div>
+
+  <!-- Status Transition Modal (clean replacement for window.prompt) -->
+  <div class="modal-backdrop hidden" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="statusModalTitle">更新处理状态</h2>
+          <p class="modal-sub" id="statusModalSub"></p>
+        </div>
+        <button type="button" class="icon-btn" id="btnCloseStatusModal" aria-label="关闭弹窗">✕</button>
+      </div>
+      <form class="modal-body" id="statusModalForm" novalidate>
+        <label class="field-label" for="statusNoteInput">流转说明 / 处理备注（选填）</label>
+        <textarea
+          id="statusNoteInput"
+          class="textarea-input"
+          rows="3"
+          maxlength="2000"
+          placeholder="例如：该反馈属误操作直接驳回；或已在线下完成人工处理..."
+        ></textarea>
+        <div class="form-error hidden" id="statusModalError" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="btnCancelStatusModal">取消</button>
+          <button type="submit" class="primary-btn" id="btnConfirmStatusModal">确认更新</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="lightbox hidden" id="ourLightbox" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <button type="button" class="lightbox-close" id="btnCloseLightbox" aria-label="关闭图片预览">✕</button>
+    <img id="lightboxImg" alt="" />
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-banner hidden" id="ourToast" role="status" aria-live="polite"></div>
+
+  <script src="/library-agent/our.js?v=14"></script>
+  <script src="/library-agent/tour-companion.js?v=4"></script>
+</body>
+</html>
