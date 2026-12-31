@@ -5806,7 +5806,7 @@ html[data-theme="dark"] .tour-min-btn:hover {
       gap: 5px;
     }
   }
-  @media (max-width: 1380px) {
+  @media (max-width: 1140px) {
     .segmented {
       display: none;
     }
